@@ -8,6 +8,7 @@ on:
       - "app.json"
       - "package.json"
       - "package-lock.json"
+      - "README_OFFLINE_AI.md"
       - ".github/workflows/android-apk.yml"
   workflow_dispatch:
 
