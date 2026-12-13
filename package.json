@@ -6,11 +6,17 @@
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
-    "web": "expo start --web"
+    "web": "expo start --web",
+    "prebuild:android": "expo prebuild --platform android"
   },
   "dependencies": {
     "expo": "~54.0.0",
+    "expo-document-picker": "~14.0.7",
+    "expo-file-system": "~19.0.21",
+    "expo-speech": "~14.0.7",
+    "expo-speech-recognition": "sdk-54",
     "expo-status-bar": "~3.0.0",
+    "llama.rn": "0.13.0-rc.13",
     "react": "19.1.0",
     "react-native": "0.81.5"
   },
