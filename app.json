@@ -5,8 +5,28 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "plugins": [
+      [
+        "llama.rn",
+        {
+          "enableOpenCLAndHexagon": true,
+          "forceCxx20": true
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "ULTRON needs microphone access to hear your voice.",
+          "speechRecognitionPermission": "ULTRON uses speech recognition to understand your commands."
+        }
+      ]
+    ],
     "android": {
-      "package": "com.chinu976.ultron"
+      "package": "com.chinu976.ultron",
+      "permissions": [
+        "RECORD_AUDIO"
+      ]
     }
   }
 }
