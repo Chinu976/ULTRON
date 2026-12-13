@@ -34,7 +34,7 @@ The release APK is produced at:
 
 `android/app/build/outputs/apk/release/app-release.apk`
 
-A GitHub Actions workflow is included to build the APK on a hosted runner when code is pushed to `main` or when manually started from the Actions tab.
+A GitHub Actions workflow is included to build the APK on a hosted runner when code is pushed to `main` or when manually started from the Actions tab. The build workflow is configured in `.github/workflows/android-apk.yml`.
 
 ## Model source
 
