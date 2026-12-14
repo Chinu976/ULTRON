@@ -2,14 +2,18 @@ name: Android APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'fix/model-download-recovery']
     paths:
       - "App.js"
+      - "modelStorage.js"
+      - "tests/**"
       - "app.json"
       - "package.json"
       - "package-lock.json"
       - "README_OFFLINE_AI.md"
       - ".github/workflows/android-apk.yml"
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -21,8 +25,11 @@ jobs:
     timeout-minutes: 45
     steps:
       - name: Download source archive
+        env:
+          SOURCE_REF: ${{ github.head_ref || github.ref_name }}
         run: |
-          curl --fail --location --retry 3 "https://codeload.github.com/Chinu976/ULTRON/tar.gz/main" -o "$RUNNER_TEMP/ultron.tar.gz"
+          set -euo pipefail
+          curl --fail --location --retry 3 "https://codeload.github.com/Chinu976/ULTRON/tar.gz/refs/heads/$SOURCE_REF" -o "$RUNNER_TEMP/ultron.tar.gz"
           tar -xzf "$RUNNER_TEMP/ultron.tar.gz" --strip-components=1 -C "$GITHUB_WORKSPACE"
 
       - name: Set up Node
@@ -38,6 +45,9 @@ jobs:
 
       - name: Install JavaScript dependencies
         run: npm install
+
+      - name: Run regression tests
+        run: npm test
 
       - name: Generate native Android project
         run: npx expo prebuild --platform android --no-install

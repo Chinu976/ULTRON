@@ -5,7 +5,9 @@ ULTRON is being built to run its language model locally on Android. The app does
 ## Current implementation
 
 - Local GGUF inference through `llama.rn` (llama.cpp).
-- First-run download of Qwen2.5-0.5B-Instruct Q4_K_M (about 491 MB).
+- First-run download of Qwen2.5-0.5B-Instruct Q4_K_M (about 491 MB), staged in a temporary file and promoted only after the download completes.
+- Recovery from interrupted or truncated downloads, including cleanup of stale partial files.
+- Deduplicated model initialization to prevent concurrent native model loads.
 - Bengali chat prompt and Android text-to-speech output.
 - Push-to-talk speech input using the Android speech recognition service.
 - Chat context is kept in the current app session.
@@ -44,6 +46,12 @@ https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF
 Check the model card and license before redistributing the model file.
 
 
-## Build status
+## Tests
 
-The Android build workflow is triggered again after the checkout branch fix. Check the latest run in the GitHub Actions tab for the build result.
+Run the model download and recovery regression tests with:
+
+```bash
+npm test
+```
+
+The GitHub Actions workflow runs these tests before building the Android APK, on pushes to `main` and on pull requests targeting `main`.
