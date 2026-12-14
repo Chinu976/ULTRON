@@ -27,8 +27,8 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
         with:
-          # For pull_request events, avoid the synthetic merge SHA. Fetch the actual PR head commit.
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          # Use the real branch name; pull_request's default ref is a synthetic merge ref.
+          ref: ${{ github.head_ref || github.ref_name }}
 
       - name: Set up Node
         uses: actions/setup-node@v4
