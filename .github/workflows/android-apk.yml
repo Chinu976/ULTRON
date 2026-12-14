@@ -5,7 +5,7 @@ on:
     branches: [main, 'fix/model-download-recovery']
     paths:
       - "App.js"
-      - "modelStorage.mjs"
+      - "modelStorage.js"
       - "tests/**"
       - "app.json"
       - "package.json"
