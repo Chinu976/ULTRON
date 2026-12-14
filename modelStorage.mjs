@@ -17,6 +17,7 @@ export async function downloadModelFile({
 }) {
   const temporaryPath = destinationPath + '.download';
 
+  let expectedBytes = 0;
   try {
     const existing = await fileSystem.getInfoAsync(destinationPath);
     if (isUsableModelFile(existing)) return destinationPath;
@@ -33,12 +34,16 @@ export async function downloadModelFile({
       url,
       temporaryPath,
       {},
-      (event) => onProgress(getDownloadProgress(event)),
+      (event) => {
+        const expected = Number(event?.totalBytesExpectedToWrite) || 0;
+        if (expected > 0) expectedBytes = expected;
+        onProgress(getDownloadProgress(event));
+      },
     );
     const result = await task.downloadAsync();
     const downloaded = await fileSystem.getInfoAsync(temporaryPath);
 
-    if (!result?.uri || !isUsableModelFile(downloaded)) {
+    if (!result?.uri || !isUsableModelFile(downloaded) || (expectedBytes > 0 && downloaded.size < expectedBytes)) {
       throw new Error('ডাউনলোড সম্পূর্ণ হয়নি বা ফাইলটি খালি');
     }
 
