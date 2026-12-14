@@ -64,3 +64,17 @@ export async function downloadModelFile({
     throw error;
   }
 }
+
+export function createSingleFlight() {
+  let activePromise = null;
+  return async (operation) => {
+    if (activePromise) return activePromise;
+    const currentPromise = Promise.resolve().then(operation);
+    activePromise = currentPromise;
+    try {
+      return await currentPromise;
+    } finally {
+      if (activePromise === currentPromise) activePromise = null;
+    }
+  };
+}
