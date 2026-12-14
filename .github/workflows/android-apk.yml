@@ -24,10 +24,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - name: Download source archive
-        run: |
-          curl --fail --location --retry 3 "https://codeload.github.com/Chinu976/ULTRON/tar.gz/main" -o "$RUNNER_TEMP/ultron.tar.gz"
-          tar -xzf "$RUNNER_TEMP/ultron.tar.gz" --strip-components=1 -C "$GITHUB_WORKSPACE"
+      - name: Check out source
+        uses: actions/checkout@v4
 
       - name: Set up Node
         uses: actions/setup-node@v4
