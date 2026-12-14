@@ -19,7 +19,7 @@ import {
   useSpeechRecognitionEvent,
 } from 'expo-speech-recognition';
 import { initLlama } from 'llama.rn';
-import { downloadModelFile, isUsableModelFile, MIN_MODEL_SIZE_BYTES } from './modelStorage.mjs';
+import { downloadModelFile, isUsableModelFile, MIN_MODEL_SIZE_BYTES } from './modelStorage.js';
 
 const MODEL_URL =
   'https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf';
