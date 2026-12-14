@@ -12,6 +12,8 @@ on:
       - "package-lock.json"
       - "README_OFFLINE_AI.md"
       - ".github/workflows/android-apk.yml"
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
