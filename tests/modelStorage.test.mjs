@@ -35,7 +35,7 @@ test('downloads to a temporary file and promotes it only after completion', asyn
       downloadAsync: async () => {
         assert.equal(path, '/models/model.gguf.download');
         progress({ totalBytesExpectedToWrite: 100, totalBytesWritten: 100 });
-        files.set(path, 'valid-model-bytes');
+        files.set(path, 'x'.repeat(100));
         return { uri: path };
       },
     }),
