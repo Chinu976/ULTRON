@@ -19,6 +19,7 @@ import {
   useSpeechRecognitionEvent,
 } from 'expo-speech-recognition';
 import { initLlama } from 'llama.rn';
+import { downloadModelFile } from './modelStorage.mjs';
 
 const MODEL_URL =
   'https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf';
@@ -39,10 +40,14 @@ export default function App() {
   const [listening, setListening] = useState(false);
   const [speakReplies, setSpeakReplies] = useState(true);
   const contextRef = useRef(null);
+  const loadPromiseRef = useRef(null);
+  const downloadBusyRef = useRef(false);
+  const mountedRef = useRef(true);
   const scrollRef = useRef(null);
 
   useEffect(() => {
     let alive = true;
+    mountedRef.current = true;
     (async () => {
       try {
         const info = await FileSystem.getInfoAsync(MODEL_PATH);
@@ -54,63 +59,87 @@ export default function App() {
         if (alive) setStatus('মডেল পরীক্ষা করা যায়নি');
       }
     })();
-    return () => { alive = false; };
+    return () => {
+      alive = false;
+      mountedRef.current = false;
+      ExpoSpeechRecognitionModule.stop();
+      Speech.stop();
+    };
   }, []);
 
   async function loadLocalModel() {
     if (contextRef.current) {
-      setModelReady(true);
-      setStatus('OFFLINE AI প্রস্তুত');
-      return;
+      if (mountedRef.current) {
+        setModelReady(true);
+        setStatus('OFFLINE AI প্রস্তুত');
+      }
+      return true;
     }
-    setModelBusy(true);
-    setStatus('ফোনে AI মডেল লোড হচ্ছে…');
+    if (loadPromiseRef.current) return loadPromiseRef.current;
+
+    const pendingLoad = (async () => {
+      if (mountedRef.current) {
+        setModelBusy(true);
+        setStatus('ফোনে AI মডেল লোড হচ্ছে…');
+      }
+      try {
+        const context = await initLlama({
+          model: MODEL_PATH,
+          n_ctx: 2048,
+          n_batch: 256,
+          n_gpu_layers: 99,
+          use_mlock: true,
+        });
+        contextRef.current = context;
+        if (mountedRef.current) {
+          setModelReady(true);
+          setStatus('OFFLINE AI প্রস্তুত');
+        }
+        return true;
+      } catch (error) {
+        if (mountedRef.current) {
+          setStatus('মডেল লোড হয়নি: ' + (error?.message || 'অজানা সমস্যা'));
+        }
+        return false;
+      } finally {
+        if (mountedRef.current) setModelBusy(false);
+      }
+    })();
+
+    loadPromiseRef.current = pendingLoad;
     try {
-      const context = await initLlama({
-        model: MODEL_PATH,
-        n_ctx: 2048,
-        n_batch: 256,
-        n_gpu_layers: 99,
-        use_mlock: true,
-      });
-      contextRef.current = context;
-      setModelReady(true);
-      setStatus('OFFLINE AI প্রস্তুত');
-    } catch (error) {
-      setStatus('মডেল লোড হয়নি: ' + (error?.message || 'অজানা সমস্যা'));
+      return await pendingLoad;
     } finally {
-      setModelBusy(false);
+      if (loadPromiseRef.current === pendingLoad) loadPromiseRef.current = null;
     }
   }
 
   async function downloadAndLoadModel() {
-    if (modelBusy) return;
+    if (downloadBusyRef.current || contextRef.current) return;
+    downloadBusyRef.current = true;
     setModelBusy(true);
     setProgress(0);
     setStatus('মডেল ডাউনলোড হচ্ছে — Wi-Fi ব্যবহার করো');
     try {
-      const info = await FileSystem.getInfoAsync(MODEL_PATH);
-      if (!info.exists) {
-        const task = FileSystem.createDownloadResumable(
-          MODEL_URL,
-          MODEL_PATH,
-          {},
-          (event) => {
-            if (event.totalBytesExpectedToWrite > 0) {
-              setProgress(Math.round(
-                (event.totalBytesWritten / event.totalBytesExpectedToWrite) * 100
-              ));
-            }
-          }
-        );
-        const result = await task.downloadAsync();
-        if (!result?.uri) throw new Error('ডাউনলোড সম্পূর্ণ হয়নি');
+      await downloadModelFile({
+        fileSystem: FileSystem,
+        url: MODEL_URL,
+        destinationPath: MODEL_PATH,
+        onProgress: (percentage) => {
+          if (mountedRef.current) setProgress(percentage);
+        },
+      });
+      const loaded = await loadLocalModel();
+      if (!loaded) {
+        setStatus('মডেল লোড হয়নি। আবার চেষ্টা করো।');
       }
-      await loadLocalModel();
     } catch (error) {
-      setStatus('ডাউনলোড/লোড ব্যর্থ: ' + (error?.message || 'আবার চেষ্টা করো'));
+      if (mountedRef.current) {
+        setStatus('ডাউনলোড/লোড ব্যর্থ: ' + (error?.message || 'আবার চেষ্টা করো'));
+      }
     } finally {
-      setModelBusy(false);
+      downloadBusyRef.current = false;
+      if (mountedRef.current) setModelBusy(false);
     }
   }
 
