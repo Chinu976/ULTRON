@@ -2,9 +2,11 @@ name: Android APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'fix/model-download-recovery']
     paths:
       - "App.js"
+      - "modelStorage.mjs"
+      - "tests/**"
       - "app.json"
       - "package.json"
       - "package-lock.json"
@@ -38,6 +40,9 @@ jobs:
 
       - name: Install JavaScript dependencies
         run: npm install
+
+      - name: Run regression tests
+        run: npm test
 
       - name: Generate native Android project
         run: npx expo prebuild --platform android --no-install
