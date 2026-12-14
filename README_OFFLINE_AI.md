@@ -42,3 +42,8 @@ Qwen2.5-0.5B-Instruct GGUF, Q4_K_M quantization:
 https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF
 
 Check the model card and license before redistributing the model file.
+
+
+## Build status
+
+The Android build workflow is triggered again after the checkout branch fix. Check the latest run in the GitHub Actions tab for the build result.
