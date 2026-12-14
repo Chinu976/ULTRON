@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { downloadModelFile, getDownloadProgress, isUsableModelFile, MIN_MODEL_SIZE_BYTES } from '../modelStorage.mjs';
+import { downloadModelFile, getDownloadProgress, isUsableModelFile, MIN_MODEL_SIZE_BYTES } from '../modelStorage.js';
 
 test('rejects missing and empty model files', () => {
   assert.equal(isUsableModelFile({ exists: false, size: 100 }), false);
