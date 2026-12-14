@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { downloadModelFile, getDownloadProgress, isUsableModelFile, MIN_MODEL_SIZE_BYTES } from '../modelStorage.js';
+import { createSingleFlight, downloadModelFile, getDownloadProgress, isUsableModelFile, MIN_MODEL_SIZE_BYTES } from '../modelStorage.js';
 
 test('rejects missing and empty model files', () => {
   assert.equal(isUsableModelFile({ exists: false, size: 100 }), false);
@@ -106,4 +106,26 @@ test('rejects a truncated download whose byte count is below the server total', 
 test('rejects a legacy model file smaller than the expected model size', () => {
   assert.equal(isUsableModelFile({ exists: true, size: MIN_MODEL_SIZE_BYTES - 1 }, MIN_MODEL_SIZE_BYTES), false);
   assert.equal(isUsableModelFile({ exists: true, size: MIN_MODEL_SIZE_BYTES }, MIN_MODEL_SIZE_BYTES), true);
+});
+
+test('runs concurrent model initialization requests only once', async () => {
+  const runOnce = createSingleFlight();
+  let calls = 0;
+  let finish;
+  const operation = () => {
+    calls += 1;
+    return new Promise((resolve) => { finish = resolve; });
+  };
+  const first = runOnce(operation);
+  const second = runOnce(operation);
+  await Promise.resolve();
+  assert.equal(calls, 1);
+  finish('model-ready');
+  assert.deepEqual(await Promise.all([first, second]), ['model-ready', 'model-ready']);
+  const third = await runOnce(async () => {
+    calls += 1;
+    return 'reloaded';
+  });
+  assert.equal(third, 'reloaded');
+  assert.equal(calls, 2);
 });
