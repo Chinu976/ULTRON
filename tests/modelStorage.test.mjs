@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { downloadModelFile, getDownloadProgress, isUsableModelFile } from '../modelStorage.mjs';
+import { downloadModelFile, getDownloadProgress, isUsableModelFile, MIN_MODEL_SIZE_BYTES } from '../modelStorage.mjs';
 
 test('rejects missing and empty model files', () => {
   assert.equal(isUsableModelFile({ exists: false, size: 100 }), false);
@@ -101,4 +101,9 @@ test('rejects a truncated download whose byte count is below the server total', 
   );
   assert.equal(files.has('/models/model.gguf'), false);
   assert.equal(files.has('/models/model.gguf.download'), false);
+});
+
+test('rejects a legacy model file smaller than the expected model size', () => {
+  assert.equal(isUsableModelFile({ exists: true, size: MIN_MODEL_SIZE_BYTES - 1 }, MIN_MODEL_SIZE_BYTES), false);
+  assert.equal(isUsableModelFile({ exists: true, size: MIN_MODEL_SIZE_BYTES }, MIN_MODEL_SIZE_BYTES), true);
 });
