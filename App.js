@@ -19,7 +19,7 @@ import {
   useSpeechRecognitionEvent,
 } from 'expo-speech-recognition';
 import { initLlama } from 'llama.rn';
-import { downloadModelFile, isUsableModelFile, MIN_MODEL_SIZE_BYTES } from './modelStorage.js';
+import { createSingleFlight, downloadModelFile, isUsableModelFile, MIN_MODEL_SIZE_BYTES } from './modelStorage.js';
 
 const MODEL_URL =
   'https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf';
@@ -40,7 +40,7 @@ export default function App() {
   const [listening, setListening] = useState(false);
   const [speakReplies, setSpeakReplies] = useState(true);
   const contextRef = useRef(null);
-  const loadPromiseRef = useRef(null);
+  const loadOnceRef = useRef(createSingleFlight());
   const downloadBusyRef = useRef(false);
   const mountedRef = useRef(true);
   const scrollRef = useRef(null);
@@ -78,9 +78,8 @@ export default function App() {
       }
       return true;
     }
-    if (loadPromiseRef.current) return loadPromiseRef.current;
 
-    const pendingLoad = (async () => {
+    return loadOnceRef.current(async () => {
       if (mountedRef.current) {
         setModelBusy(true);
         setStatus('ফোনে AI মডেল লোড হচ্ছে…');
@@ -107,14 +106,7 @@ export default function App() {
       } finally {
         if (mountedRef.current) setModelBusy(false);
       }
-    })();
-
-    loadPromiseRef.current = pendingLoad;
-    try {
-      return await pendingLoad;
-    } finally {
-      if (loadPromiseRef.current === pendingLoad) loadPromiseRef.current = null;
-    }
+    });
   }
 
   async function downloadAndLoadModel() {
