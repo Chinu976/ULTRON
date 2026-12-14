@@ -19,7 +19,7 @@ import {
   useSpeechRecognitionEvent,
 } from 'expo-speech-recognition';
 import { initLlama } from 'llama.rn';
-import { downloadModelFile } from './modelStorage.mjs';
+import { downloadModelFile, isUsableModelFile, MIN_MODEL_SIZE_BYTES } from './modelStorage.mjs';
 
 const MODEL_URL =
   'https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf';
@@ -51,9 +51,12 @@ export default function App() {
     (async () => {
       try {
         const info = await FileSystem.getInfoAsync(MODEL_PATH);
-        if (alive && info.exists) {
+        if (alive && isUsableModelFile(info, MIN_MODEL_SIZE_BYTES)) {
           setStatus('মডেল পাওয়া গেছে — লোড হচ্ছে');
           await loadLocalModel();
+        } else if (alive && info.exists) {
+          await FileSystem.deleteAsync(MODEL_PATH, { idempotent: true });
+          setStatus('আগের মডেল ফাইলটি অসম্পূর্ণ ছিল — আবার ডাউনলোড করো');
         }
       } catch (error) {
         if (alive) setStatus('মডেল পরীক্ষা করা যায়নি');
@@ -125,6 +128,7 @@ export default function App() {
         fileSystem: FileSystem,
         url: MODEL_URL,
         destinationPath: MODEL_PATH,
+        minimumSizeBytes: MIN_MODEL_SIZE_BYTES,
         onProgress: (percentage) => {
           if (mountedRef.current) setProgress(percentage);
         },
