@@ -1,5 +1,7 @@
-export function isUsableModelFile(info) {
-  return Boolean(info?.exists && Number.isFinite(info.size) && info.size > 0);
+export const MIN_MODEL_SIZE_BYTES = 400 * 1024 * 1024;
+
+export function isUsableModelFile(info, minimumSizeBytes = 1) {
+  return Boolean(info?.exists && Number.isFinite(info.size) && info.size >= minimumSizeBytes);
 }
 
 export function getDownloadProgress(event) {
@@ -13,6 +15,7 @@ export async function downloadModelFile({
   fileSystem,
   url,
   destinationPath,
+  minimumSizeBytes = 1,
   onProgress = () => {},
 }) {
   const temporaryPath = destinationPath + '.download';
@@ -20,7 +23,7 @@ export async function downloadModelFile({
   let expectedBytes = 0;
   try {
     const existing = await fileSystem.getInfoAsync(destinationPath);
-    if (isUsableModelFile(existing)) return destinationPath;
+    if (isUsableModelFile(existing, minimumSizeBytes)) return destinationPath;
     if (existing?.exists) {
       await fileSystem.deleteAsync(destinationPath, { idempotent: true });
     }
@@ -43,7 +46,7 @@ export async function downloadModelFile({
     const result = await task.downloadAsync();
     const downloaded = await fileSystem.getInfoAsync(temporaryPath);
 
-    if (!result?.uri || !isUsableModelFile(downloaded) || (expectedBytes > 0 && downloaded.size < expectedBytes)) {
+    if (!result?.uri || !isUsableModelFile(downloaded, minimumSizeBytes) || (expectedBytes > 0 && downloaded.size < expectedBytes)) {
       throw new Error('ডাউনলোড সম্পূর্ণ হয়নি বা ফাইলটি খালি');
     }
 
