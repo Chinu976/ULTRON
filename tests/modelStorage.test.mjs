@@ -75,3 +75,30 @@ test('removes an incomplete temporary download when download fails', async () =>
   );
   assert.equal(files.has('/models/model.gguf.download'), false);
 });
+
+test('rejects a truncated download whose byte count is below the server total', async () => {
+  const files = new Map();
+  const fileSystem = {
+    getInfoAsync: async (path) => files.has(path)
+      ? { exists: true, size: files.get(path).length }
+      : { exists: false, size: 0 },
+    deleteAsync: async (path) => { files.delete(path); },
+    createDownloadResumable: (url, path, options, progress) => ({
+      downloadAsync: async () => {
+        progress({ totalBytesExpectedToWrite: 100, totalBytesWritten: 10 });
+        files.set(path, '0123456789');
+        return { uri: path };
+      },
+    }),
+  };
+  await assert.rejects(
+    downloadModelFile({
+      fileSystem,
+      url: 'https://example.test/model.gguf',
+      destinationPath: '/models/model.gguf',
+    }),
+    /ডাউনলোড সম্পূর্ণ হয়নি/,
+  );
+  assert.equal(files.has('/models/model.gguf'), false);
+  assert.equal(files.has('/models/model.gguf.download'), false);
+});
